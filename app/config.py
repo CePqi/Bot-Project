@@ -6,10 +6,10 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 
 class Settings(BaseSettings):
     TOKEN: str
-    DB_PASSWORD: int
+    DB_PASSWORD: str
     DB_USER: str
     DB_HOST: str
-    DB_PORT: int
+    DB_PORT: str
     DB_NAME: str
     DB_ECHO: bool = False
 
