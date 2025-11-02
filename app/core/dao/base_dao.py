@@ -1,0 +1,62 @@
+from typing import TypeVar, Generic, Type
+from sqlalchemy import select, delete
+import logging
+from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.ext.asyncio import AsyncSession
+from app.core.models import Base
+
+
+T = TypeVar("T", bound=Base)
+
+
+class BaseDAO(Generic[T]):
+    model: Type[T]
+
+    @classmethod
+    async def find_one_or_none(cls, session_without_commit: AsyncSession, filters):
+        logging.info("Нахождение значения поля по фильтрам")
+        try:
+            exm = select(cls.model).filter_by(**filters)
+            result = await session_without_commit.execute(exm)
+            logging.info(f"Поля были найдены")
+            return result.scalar_one_or_none()
+        except SQLAlchemyError as e:
+            await session_without_commit.rollback()
+            logging.error("Ошибка при нахождении поля по фильтрам")
+            raise e
+
+    @classmethod
+    async def find_all(cls, session_without_commit: AsyncSession, filters):
+        logging.info("Нахождение значения всех полей по фильтрам")
+        try:
+            exm = select(cls.model).filter_by(**filters)
+            result = await session_without_commit.execute(exm)
+            logging.info(f"Поля были найдены")
+            return result.scalars().all()
+        except SQLAlchemyError as e:
+            await session_without_commit.rollback()
+            logging.error("Ошибка при нахождении полей по фильтрам")
+            raise e
+
+    @classmethod
+    async def delete_field_by_filters(cls, session_with_commit: AsyncSession, filters):
+        logging.info(f"Удаление поля в таблице {cls.model.__name__}")
+        try:
+            exm = delete(cls.model).filter_by(**filters)
+            await session_with_commit.execute(exm)
+            logging.info(f"Поле из таблицы {cls.model.__name__} было удалено")
+        except SQLAlchemyError as e:
+            await session_with_commit.rollback()
+            logging.error("Ошибка при удалении поля ")
+            raise e
+
+    @classmethod
+    async def create_field_by_filters(cls, session_with_commit: AsyncSession, filters):
+        logging.info(f"Добавление нового поля в {cls.model.__name__}")
+        try:
+            session_with_commit.add(cls.model(**filters))
+            logging.info("Новое поле было добавлено")
+        except SQLAlchemyError as e:
+            await session_with_commit.rollback()
+            logging.error("Ошибка при удалении поля ")
+            raise e
