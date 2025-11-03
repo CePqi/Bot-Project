@@ -1,0 +1,49 @@
+from contextlib import asynccontextmanager
+from aiogram.types import Update
+from fastapi import Request
+from app.bot.main_bot import start_bot, bot, dp
+from fastapi import FastAPI
+import logging
+import uvicorn
+from app.config import broker, scheduler, settings
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    logging.info(f"Bot is starting")
+    await start_bot()
+    await broker.start()
+    scheduler.start()
+    name_webhook = settings.get_webhook_url
+    await bot.set_webhook(url=name_webhook, drop_pending_updates=True)
+    logging.info(f"Webhook started for {name_webhook}")
+    yield
+    logging.error("Webhook stopped")
+    logging.error(f"Bot was stopped")
+    await broker.close()
+    scheduler.shutdown()
+
+
+app = FastAPI(lifespan=lifespan)
+
+router = APIRouter()
+
+
+@router.post("/webhook")
+async def get_updates_telegram(request: Request):
+    try:
+        update_data = await request.json()
+        update = Update.model_validate(update_data)
+        await dp.feed_update(bot, update)
+        logging.info(f"Received update: {update}")
+    except Exception as err:
+        logging.error("Обновление успешно обработано")
+        raise err
+
+
+app.include_router(router)
+
+
+if __name__ == "__main__":
+    logging.basicConfig(level=logging.INFO)
+    uvicorn.run("main:app", host=settings.APP_HOST, port=settings.APP_PORT, reload=True)
