@@ -1,4 +1,6 @@
 from typing import TypeVar, Generic, Type
+
+from pydantic import BaseModel
 from sqlalchemy import select, delete
 import logging
 from sqlalchemy.exc import SQLAlchemyError
@@ -13,10 +15,12 @@ class BaseDAO(Generic[T]):
     model: Type[T]
 
     @classmethod
-    async def find_one_or_none(cls, session_without_commit: AsyncSession, filters):
+    async def find_one_or_none(
+        cls, session_without_commit: AsyncSession, filters: BaseModel
+    ):
         logging.info("Нахождение значения поля по фильтрам")
         try:
-            exm = select(cls.model).filter_by(**filters)
+            exm = select(cls.model).filter_by(**filters.model_dump())
             result = await session_without_commit.execute(exm)
             logging.info(f"Поля были найдены")
             return result.scalar_one_or_none()
@@ -26,10 +30,10 @@ class BaseDAO(Generic[T]):
             raise e
 
     @classmethod
-    async def find_all(cls, session_without_commit: AsyncSession, filters):
+    async def find_all(cls, session_without_commit: AsyncSession, filters: BaseModel):
         logging.info("Нахождение значения всех полей по фильтрам")
         try:
-            exm = select(cls.model).filter_by(**filters)
+            exm = select(cls.model).filter_by(**filters.model_dump())
             result = await session_without_commit.execute(exm)
             logging.info(f"Поля были найдены")
             return result.scalars().all()
@@ -39,10 +43,12 @@ class BaseDAO(Generic[T]):
             raise e
 
     @classmethod
-    async def delete_field_by_filters(cls, session_with_commit: AsyncSession, filters):
+    async def delete_field_by_filters(
+        cls, session_with_commit: AsyncSession, filters: BaseModel
+    ):
         logging.info(f"Удаление поля в таблице {cls.model.__name__}")
         try:
-            exm = delete(cls.model).filter_by(**filters)
+            exm = delete(cls.model).filter_by(**filters.model_dump())
             await session_with_commit.execute(exm)
             logging.info(f"Поле из таблицы {cls.model.__name__} было удалено")
         except SQLAlchemyError as e:
@@ -51,10 +57,12 @@ class BaseDAO(Generic[T]):
             raise e
 
     @classmethod
-    async def create_field_by_filters(cls, session_with_commit: AsyncSession, filters):
+    async def create_field_by_filters(
+        cls, session_with_commit: AsyncSession, filters: BaseModel
+    ):
         logging.info(f"Добавление нового поля в {cls.model.__name__}")
         try:
-            session_with_commit.add(cls.model(**filters))
+            session_with_commit.add(cls.model(**filters.model_dump()))
             logging.info("Новое поле было добавлено")
         except SQLAlchemyError as e:
             await session_with_commit.rollback()

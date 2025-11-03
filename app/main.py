@@ -2,7 +2,7 @@ from contextlib import asynccontextmanager
 from aiogram.types import Update
 from fastapi import Request
 from app.bot.main_bot import start_bot, bot, dp
-from fastapi import FastAPI
+from fastapi import FastAPI, APIRouter
 import logging
 import uvicorn
 from app.config import broker, scheduler, settings

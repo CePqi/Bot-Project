@@ -4,13 +4,14 @@ from aiogram.client.default import DefaultBotProperties
 from aiogram.enums import ParseMode
 from aiogram.fsm.storage.memory import MemoryStorage
 from app.config import settings
+from app.bot.routers import start_router
 
 bot = Bot(settings.TOKEN, default=DefaultBotProperties(parse_mode=ParseMode.HTML))
 dp = Dispatcher(storage=MemoryStorage())
 
 
 async def register_routers() -> None:
-    pass
+    dp.include_router(start_router)
 
 
 async def start_bot():

@@ -18,6 +18,7 @@ class Settings(BaseSettings):
     NGROK_URL: str
     APP_HOST: str
     APP_PORT: int
+    ADMIN_ID: list
     BROKER_HOST: str = "localhost"
 
     @property
