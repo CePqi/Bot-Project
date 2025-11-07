@@ -11,7 +11,9 @@ class Base(DeclarativeBase):
     created_at: Mapped[datetime] = mapped_column(
         DateTime, server_default=func.now(), default=func.now()
     )
-    update_at: Mapped[datetime] = mapped_column(DateTime, onupdate=func.now())
+    update_at: Mapped[datetime] = mapped_column(
+        DateTime, server_default=func.now(), default=func.now(), onupdate=func.now()
+    )
 
     @classmethod
     @declared_attr

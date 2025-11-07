@@ -25,7 +25,6 @@ class BaseDAO(Generic[T]):
             logging.info(f"Поля были найдены")
             return result.scalar_one_or_none()
         except SQLAlchemyError as e:
-            await session_without_commit.rollback()
             logging.error("Ошибка при нахождении поля по фильтрам")
             raise e
 
@@ -38,7 +37,6 @@ class BaseDAO(Generic[T]):
             logging.info(f"Поля были найдены")
             return result.scalars().all()
         except SQLAlchemyError as e:
-            await session_without_commit.rollback()
             logging.error("Ошибка при нахождении полей по фильтрам")
             raise e
 
@@ -66,5 +64,16 @@ class BaseDAO(Generic[T]):
             logging.info("Новое поле было добавлено")
         except SQLAlchemyError as e:
             await session_with_commit.rollback()
-            logging.error("Ошибка при удалении поля ")
+            logging.error("Ошибка при добавления поля ")
+            raise e
+
+    @classmethod
+    async def find_by_id(cls, session_with_commit: AsyncSession, id_a: int):
+        logging.info("Нахождение по айди")
+        try:
+            exm = select(cls.model).where(cls.model.id == id_a)
+            result = await session_with_commit.execute(exm)
+            return result.scalar_one_or_none()
+        except SQLAlchemyError as e:
+            logging.error("Ошибка при добавления поля ")
             raise e

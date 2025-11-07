@@ -14,7 +14,6 @@ class MiddlewareOwn(BaseMiddleware):
         data: Dict[str, Any],
     ):
         async with db_helper.factory() as session:
-            logging.info("Получение сессии из мидлвара")
             self.set_session(data, session)
             try:
                 result = await handler(event, data)
