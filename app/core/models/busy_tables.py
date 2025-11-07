@@ -22,4 +22,4 @@ class BusyTable(Base):
     table: Mapped["Table"] = relationship("Table", back_populates="order_table")
 
     def __repr__(self) -> str:
-        return f"<BusesTable {self.id}> <{self.user_id}> <{self.user}> <{self.table}> <{self.table_id}>"
+        return f"<BusesTable {self.id}> <{self.user_id}> <{self.table_id}>"

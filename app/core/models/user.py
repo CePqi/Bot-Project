@@ -20,4 +20,4 @@ class Users(Base):
     )
 
     def __repr__(self) -> str:
-        return f"<Users {self.id}> <{self.user_tables}>"
+        return f"<Users {self.id}>"

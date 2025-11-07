@@ -12,6 +12,7 @@ from app.bot.routers import (
     get_time_for_table,
     get_final_tables,
     get_final_window,
+    table_for_user_router,
 )
 from aiogram_dialog import Dialog, setup_dialogs
 
@@ -32,6 +33,7 @@ async def register_routers() -> None:
     dp.include_router(start_router)
     dp.include_router(book_a_table_router)
     dp.include_router(dialog)
+    dp.include_router(table_for_user_router)
 
 
 async def start_bot():
