@@ -9,7 +9,7 @@ router = Router()
 
 
 @router.message(CommandStart)
-async def start_router(message: Message, session_with_commit):
+async def start_router(message: Message, session_with_commit) -> None:
     text = (
         "Добро пожаловать в наш ресторан\n"
         "Используйте клавиатуру ниже, чтобы зарезервировать столик"
@@ -36,7 +36,7 @@ async def start_router(message: Message, session_with_commit):
 
 
 @router.callback_query(F.data == "main")
-async def main_cb(callback_query: CallbackQuery):
+async def main_cb(callback_query: CallbackQuery) -> None:
     await callback_query.message.edit_text(
         text="Вы вернулись в меню: ",
         reply_markup=get_start_keyb(callback_query.from_user.id),

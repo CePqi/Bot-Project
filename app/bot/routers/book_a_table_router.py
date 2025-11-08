@@ -4,8 +4,6 @@ import datetime
 from aiogram import Router, F
 from aiogram.types import CallbackQuery
 from aiogram_dialog import DialogManager, StartMode, Window
-
-from app.api.router.broker_config import rabbit
 from app.bot.fsm import FSM
 from aiogram_dialog.widgets.text import Const, Format
 from aiogram_dialog.widgets.kbd import (
@@ -18,18 +16,18 @@ from aiogram_dialog.widgets.kbd import (
     ScrollingGroup,
     Select,
 )
-from app.config import broker
+from app.config import broker, settings
 from app.bot.keyboards import get_start_keyb
 from app.core.dao import TableDao, BusyTableDao
 from app.bot.schemas import GetTablesBySeatsAndTime, BusyTableRegisterForm
-from app.api.router import rabitmq_router, rabbit, rabbit_settings
+from app.api.router import rabbit_settings
 
 router = Router()
 
 
 async def cancel_logic(
     callback: CallbackQuery, button: Button, dialog_manager: DialogManager
-):
+) -> None:
     await callback.message.delete()
     await callback.message.answer(
         text="Вы отменили сценарий бронирования.",
@@ -37,23 +35,18 @@ async def cancel_logic(
     )
 
 
-@router.callback_query(F.data == "book_a_table")
-async def book_a_table_handler(
-    callback_query: CallbackQuery, dialog_manager: DialogManager
-):
-    await dialog_manager.start(state=FSM.count, mode=StartMode.RESET_STACK)
-
-
 async def get_next_fsm(
     callback: CallbackQuery, button: Button, dialog_manager: DialogManager
-):
+) -> None:
     col = button.widget_id
     await callback.answer(text=f"Было выбрано {col} человек")
     dialog_manager.dialog_data["count_people"] = col
     await dialog_manager.next()
 
 
-async def get_all_tables(dialog_manager: DialogManager, **kwargs):
+async def get_all_tables(
+    dialog_manager: DialogManager, **kwargs
+) -> dict[str, TableDao]:
     tables = dialog_manager.dialog_data["final_tables"]
     return {"tables": tables}
 
@@ -63,17 +56,17 @@ async def get_calendar_handler(
     widget,
     dialog_manager: DialogManager,
     selected_date: datetime.date,
-):
+) -> None:
+    await callback.answer(text="Выберите дату: ")
     dialog_manager.dialog_data["date"] = datetime.date(
         selected_date.year, selected_date.month, selected_date.day
     )
     await dialog_manager.next()
-    pass
 
 
 async def get_time_handler(
     callback: CallbackQuery, button: Button, dialog_manager: DialogManager
-):
+) -> None:
     count_people = dialog_manager.dialog_data["count_people"]
     session = dialog_manager.middleware_data.get("session_without_commit")
     time_start = int(button.widget_id.split("_")[0])
@@ -99,6 +92,7 @@ async def get_time_handler(
         logging.info("Столы не были найдены под критерии")
         await callback.answer(text="Столы не были найдены")
         await dialog_manager.switch_to(FSM.count)
+        return
 
     dialog_manager.dialog_data["time_start"] = time_start
     dialog_manager.dialog_data["time_end"] = time_end
@@ -110,11 +104,12 @@ async def get_time_handler(
 @router.callback_query(F.data == "book_a_table")
 async def book_a_table_handler(
     callback_query: CallbackQuery, dialog_manager: DialogManager
-):
+) -> None:
+    await callback_query.answer(text="Выберите к-во людей:")
     await dialog_manager.start(state=FSM.count, mode=StartMode.RESET_STACK)
 
 
-def get_count_handler():
+def get_count_handler() -> Window:
     return Window(
         Const("Пожалуйста, выберите количество человек"),
         Group(
@@ -129,7 +124,7 @@ def get_count_handler():
     )
 
 
-def get_return_calendar():
+def get_return_calendar() -> Window:
     return Window(
         Const("На какой день выбираем столик?"),
         Calendar(
@@ -147,16 +142,7 @@ def get_return_calendar():
     )
 
 
-time_list = [
-    "10:00-12:00",
-    "12:00-14:00",
-    "14:00-16:00",
-    "16:00-18:00",
-    "18:00-20:00",
-]
-
-
-def get_time_for_table():
+def get_time_for_table() -> Window:
     return Window(
         Const("Выберите время: "),
         Group(
@@ -166,7 +152,7 @@ def get_time_for_table():
                     id=time.split("-")[0][:2] + "_" + time.split("-")[1][:2],
                     on_click=get_time_handler,
                 )
-                for time in time_list
+                for time in settings.TIME_LIST
             ],
             width=2,
         ),
@@ -178,7 +164,7 @@ def get_time_for_table():
 
 async def get_final_message(
     callback: CallbackQuery, widget, dialog_manager: DialogManager, table_id: str
-):
+) -> None:
     session = dialog_manager.middleware_data.get("session_without_commit")
     name_table = await TableDao.find_by_id(session, int(table_id))
     floor = await TableDao.find_floor_by_table_id(session, table_id=name_table.id)
@@ -187,7 +173,7 @@ async def get_final_message(
     await dialog_manager.next()
 
 
-def get_final_tables():
+def get_final_tables() -> Window:
     return Window(
         Const("Выберите стол: "),
         ScrollingGroup(
@@ -209,7 +195,7 @@ def get_final_tables():
     )
 
 
-async def get_final_text(dialog_manager: DialogManager, **kwargs):
+async def get_final_text(dialog_manager: DialogManager, **kwargs) -> dict[str, str]:
     count_people = dialog_manager.dialog_data["count_people"]
     table = dialog_manager.dialog_data["name_table"]
     floor = dialog_manager.dialog_data["floor"]
@@ -229,7 +215,7 @@ async def get_final_text(dialog_manager: DialogManager, **kwargs):
 
 async def accept_logic(
     callback: CallbackQuery, button: Button, dialog_manager: DialogManager
-):
+) -> None:
     session = dialog_manager.middleware_data.get("session_with_commit")
     time_start = dialog_manager.dialog_data["time_start"]
     time_end = dialog_manager.dialog_data["time_end"]
@@ -258,7 +244,7 @@ async def accept_logic(
     )
 
 
-def get_final_window():
+def get_final_window() -> Window:
     return Window(
         Format("Подтвердите заказ: \n\n{conf_text}"),
         Group(

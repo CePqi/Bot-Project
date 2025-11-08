@@ -16,7 +16,7 @@ router = Router()
 @router.callback_query(F.data == "my_orders")
 async def my_orders(
     callback_query: CallbackQuery, session_without_commit: AsyncSession
-):
+) -> None:
 
     models = await BusyTableDao.get_all_tables_by_user_id(
         session_without_commit, user_id=callback_query.from_user.id
@@ -50,7 +50,7 @@ async def my_orders(
 @router.callback_query(F.data.startswith("delete_"))
 async def delete_order(
     callback_query: CallbackQuery, session_with_commit: AsyncSession
-):
+) -> None:
     table_id, user_id, date_for = callback_query.data.split("_")[1:]
     year, month, day = list(map(lambda x: int(x), date_for.split("-")))
 

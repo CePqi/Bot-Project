@@ -6,7 +6,7 @@ router = Router()
 
 
 @router.callback_query(F.data == "about_us")
-async def about_us_callback(callback_data: CallbackQuery):
+async def about_us_callback(callback_data: CallbackQuery) -> None:
     text = (
         "🍷 <b>Добро пожаловать в ресторан «Gourmet House»!</b>\n\n"
         "Мы — уютное место, где каждый гость чувствует себя особенным. "

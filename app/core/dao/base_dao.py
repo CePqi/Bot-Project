@@ -1,5 +1,4 @@
-from typing import TypeVar, Generic, Type
-
+from typing import TypeVar, Generic, Type, Optional, List
 from pydantic import BaseModel
 from sqlalchemy import select, delete
 import logging
@@ -17,7 +16,7 @@ class BaseDAO(Generic[T]):
     @classmethod
     async def find_one_or_none(
         cls, session_without_commit: AsyncSession, filters: BaseModel
-    ):
+    ) -> Optional[T]:
         logging.info("Нахождение значения поля по фильтрам")
         try:
             exm = select(cls.model).filter_by(**filters.model_dump())
@@ -43,7 +42,7 @@ class BaseDAO(Generic[T]):
     @classmethod
     async def delete_field_by_filters(
         cls, session_with_commit: AsyncSession, filters: BaseModel
-    ):
+    ) -> None:
         logging.info(f"Удаление поля в таблице {cls.model.__name__}")
         try:
             exm = delete(cls.model).filter_by(**filters.model_dump())
@@ -57,7 +56,7 @@ class BaseDAO(Generic[T]):
     @classmethod
     async def create_field_by_filters(
         cls, session_with_commit: AsyncSession, filters: BaseModel
-    ):
+    ) -> None:
         logging.info(f"Добавление нового поля в {cls.model.__name__}")
         try:
             session_with_commit.add(cls.model(**filters.model_dump()))
@@ -68,7 +67,9 @@ class BaseDAO(Generic[T]):
             raise e
 
     @classmethod
-    async def find_by_id(cls, session_with_commit: AsyncSession, id_a: int):
+    async def find_by_id(
+        cls, session_with_commit: AsyncSession, id_a: int
+    ) -> Optional[T]:
         logging.info("Нахождение по айди")
         try:
             exm = select(cls.model).where(cls.model.id == id_a)

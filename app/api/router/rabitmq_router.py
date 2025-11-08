@@ -10,7 +10,7 @@ router = RabbitRouter()
 
 
 @router.subscriber(queue=rabbit.queue_order, exchange=rabbit.exchange)
-async def send_admin_message_about_order_table(msg: RabbitMessage):
+async def send_admin_message_about_order_table(msg: RabbitMessage) -> None:
     for admin_id in settings.ADMIN_ID:
         try:
             logging.info(f"Sending message: {msg.body} for admin: {admin_id}")
@@ -24,7 +24,7 @@ async def send_admin_message_about_order_table(msg: RabbitMessage):
 
 
 @router.subscriber(queue=rabbit.queue_scheduler, exchange=rabbit.exchange)
-async def get_scheduler_message(user_id: int):
+async def get_scheduler_message(user_id: int) -> None:
     date = datetime.now()
     scheduler_message = [
         {"data": date + timedelta(hours=1), "text": "Спасибо за то что выбрали нас"},

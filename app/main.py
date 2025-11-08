@@ -26,7 +26,7 @@ async def lifespan(app: FastAPI):
     scheduler.shutdown()
 
 
-app = FastAPI(lifespan=lifespan)
+my_app = FastAPI(lifespan=lifespan)
 
 router = APIRouter()
 
@@ -43,10 +43,12 @@ async def get_updates_telegram(request: Request):
         raise err
 
 
-app.include_router(router)
-app.include_router(rabbitmq_subscriber_router)
+my_app.include_router(router)
+my_app.include_router(rabbitmq_subscriber_router)
 
 
 if __name__ == "__main__":
     logging.basicConfig(level=logging.INFO)
-    uvicorn.run("main:app", host=settings.APP_HOST, port=settings.APP_PORT, reload=True)
+    uvicorn.run(
+        "main:my_app", host=settings.APP_HOST, port=settings.APP_PORT, reload=True
+    )

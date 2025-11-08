@@ -20,6 +20,7 @@ class Settings(BaseSettings):
     APP_PORT: int
     ADMIN_ID: list
     BROKER_HOST: str = "localhost"
+    TIME_LIST: list[str]
 
     @property
     def get_db_url(self) -> str:

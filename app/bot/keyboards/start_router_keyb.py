@@ -1,9 +1,11 @@
 import logging
+
+from aiogram.types import InlineKeyboardMarkup
 from aiogram.utils.keyboard import InlineKeyboardBuilder
 from app.config import settings
 
 
-def get_start_keyb(id_client: int):
+def get_start_keyb(id_client: int) -> InlineKeyboardMarkup:
     kb = InlineKeyboardBuilder()
     kb.button(text="Забронировать столик", callback_data="book_a_table")
     kb.button(text="Мои брони", callback_data="my_orders")

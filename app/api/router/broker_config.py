@@ -28,7 +28,7 @@ class BrokerRoutingConfig:
         )
 
     @staticmethod
-    async def sheduler_handler(user_id: int, text: str):
+    async def sheduler_handler(user_id: int, text: str) -> None:
         await bot.send_message(chat_id=user_id, text=text)
 
 
