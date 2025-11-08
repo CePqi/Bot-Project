@@ -1,9 +1,7 @@
 from contextlib import asynccontextmanager
-from aiogram.types import Update
-from fastapi import Request
 from app.bot.main_bot import start_bot
-from app.bot.bot_depend import bot, dp
-from fastapi import FastAPI, APIRouter
+from app.bot.bot_depend import bot
+from fastapi import FastAPI
 import logging
 import uvicorn
 from app.config import broker, scheduler, settings
@@ -32,12 +30,10 @@ def register_routers(app: FastAPI):
     app.include_router(webhook_router)
 
 
-my_app = FastAPI(lifespan=lifespan)
-register_routers(my_app)
+app = FastAPI(lifespan=lifespan)
+register_routers(app)
 
 
 if __name__ == "__main__":
     logging.basicConfig(level=logging.INFO)
-    uvicorn.run(
-        "main:my_app", host=settings.APP_HOST, port=settings.APP_PORT, reload=True
-    )
+    uvicorn.run("main:app", host=settings.APP_HOST, port=settings.APP_PORT, reload=True)
