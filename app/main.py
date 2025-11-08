@@ -8,6 +8,7 @@ import logging
 import uvicorn
 from app.config import broker, scheduler, settings
 from app.api.router import rabbitmq_subscriber_router
+from app.routers_fastapi import webhook_router
 
 
 @asynccontextmanager
@@ -26,25 +27,13 @@ async def lifespan(app: FastAPI):
     scheduler.shutdown()
 
 
+def register_routers(app: FastAPI):
+    app.include_router(rabbitmq_subscriber_router)
+    app.include_router(webhook_router)
+
+
 my_app = FastAPI(lifespan=lifespan)
-
-router = APIRouter()
-
-
-@router.post("/webhook")
-async def get_updates_telegram(request: Request):
-    try:
-        update_data = await request.json()
-        update = Update.model_validate(update_data)
-        await dp.feed_update(bot, update)
-        logging.info(f"Received update: {update}")
-    except Exception as err:
-        logging.error("Обновление успешно обработано")
-        raise err
-
-
-my_app.include_router(router)
-my_app.include_router(rabbitmq_subscriber_router)
+register_routers(my_app)
 
 
 if __name__ == "__main__":
