@@ -1,11 +1,11 @@
 import logging
-from datetime import date
+from datetime import date, timedelta
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 from app.core.dao.base_dao import BaseDAO
 from app.core.models import BusyTable
-from sqlalchemy import select
+from sqlalchemy import select, func
 
 
 class BusyTableDao(BaseDAO[BusyTable]):
@@ -33,10 +33,25 @@ class BusyTableDao(BaseDAO[BusyTable]):
                 select(cls.model)
                 .options(selectinload(cls.model.table))
                 .where(cls.model.user_id == user_id)
-                .order_by(cls.model.table_id.asc())
+                .order_by(cls.model.data.asc())
             )
             res = await session_without_commit.execute(exm)
             return res.scalars().all()
+        except SQLAlchemyError as e:
+            logging.error(e)
+            raise e
+
+    @classmethod
+    async def find_total_orders_by_time(cls, session_without_commit: AsyncSession):
+        try:
+            exm = select(
+                func.count().label("total_orders"),
+                func.count(
+                    cls.model.created_at >= func.now() - timedelta(days=1)
+                ).label("total_orders_by_one_day"),
+            )
+            result = await session_without_commit.execute(exm)
+            return result.first()
         except SQLAlchemyError as e:
             logging.error(e)
             raise e

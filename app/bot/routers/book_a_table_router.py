@@ -4,6 +4,8 @@ import datetime
 from aiogram import Router, F
 from aiogram.types import CallbackQuery
 from aiogram_dialog import DialogManager, StartMode, Window
+
+from app.api.router.broker_config import rabbit
 from app.bot.fsm import FSM
 from aiogram_dialog.widgets.text import Const, Format
 from aiogram_dialog.widgets.kbd import (
@@ -16,10 +18,11 @@ from aiogram_dialog.widgets.kbd import (
     ScrollingGroup,
     Select,
 )
-
+from app.config import broker
 from app.bot.keyboards import get_start_keyb
 from app.core.dao import TableDao, BusyTableDao
-from app.core.shemas import GetTablesBySeatsAndTime, BusyTableRegisterForm
+from app.bot.schemas import GetTablesBySeatsAndTime, BusyTableRegisterForm
+from app.api.router import rabitmq_router, rabbit, rabbit_settings
 
 router = Router()
 
@@ -228,6 +231,8 @@ async def accept_logic(
     callback: CallbackQuery, button: Button, dialog_manager: DialogManager
 ):
     session = dialog_manager.middleware_data.get("session_with_commit")
+    time_start = dialog_manager.dialog_data["time_start"]
+    time_end = dialog_manager.dialog_data["time_end"]
     table_id = dialog_manager.dialog_data["name_table"].id
     date = dialog_manager.dialog_data["date"]
     user_id = callback.from_user.id
@@ -235,6 +240,18 @@ async def accept_logic(
         session, BusyTableRegisterForm(user_id=user_id, table_id=table_id, data=date)
     )
     text = "Ваш заказ был обработан,\n" "Вы можете просмотреть ваши заказы в лобби"
+    await broker.publish(
+        message=f"Пользователь с айди {callback.from_user.id} зарезервировал стол под номером {table_id} на время {time_start}:00 — {time_end}:00 на дату {date}",
+        queue=rabbit_settings.FIRST_NAME_QUEUE,
+        exchange=rabbit_settings.FIRST_NAME_EXCHANGE,
+        routing_key=rabbit_settings.FIRST_ROUTING_KEY,
+    )
+    await broker.publish(
+        message=callback.from_user.id,
+        queue=rabbit_settings.SECOND_QUEUE_FOR_SCHEDULER_LOGIC,
+        exchange=rabbit_settings.FIRST_NAME_EXCHANGE,
+        routing_key=rabbit_settings.SECOND_ROUTING_SCHEDULER_KEY,
+    )
     await dialog_manager.done()
     await callback.message.edit_text(
         text=text, reply_markup=get_start_keyb(callback.from_user.id)

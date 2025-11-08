@@ -1,9 +1,9 @@
-from aiogram import Router
-from aiogram.types import Message
+from aiogram import Router, F
+from aiogram.types import Message, CallbackQuery
 from aiogram.filters import CommandStart
 from app.bot.keyboards import get_start_keyb
 from app.core.dao import UserDao
-from app.core.shemas import UserRegisterForm, GetUserByIdForm
+from app.bot.schemas import UserRegisterForm, GetUserByIdForm
 
 router = Router()
 
@@ -33,3 +33,11 @@ async def start_router(message: Message, session_with_commit):
             ),
         )
     await message.answer(text, reply_markup=get_start_keyb(id_client))
+
+
+@router.callback_query(F.data == "main")
+async def main_cb(callback_query: CallbackQuery):
+    await callback_query.message.edit_text(
+        text="Вы вернулись в меню: ",
+        reply_markup=get_start_keyb(callback_query.from_user.id),
+    )

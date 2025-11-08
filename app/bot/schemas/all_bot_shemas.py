@@ -23,3 +23,9 @@ class BusyTableRegisterForm(BaseModel):
     user_id: int
     table_id: int
     data: date
+
+
+class DeleteFieldBusyTableForm(BaseModel):
+    user_id: int
+    table_id: int
+    data: date

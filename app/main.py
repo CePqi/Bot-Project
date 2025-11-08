@@ -1,11 +1,13 @@
 from contextlib import asynccontextmanager
 from aiogram.types import Update
 from fastapi import Request
-from app.bot.main_bot import start_bot, bot, dp
+from app.bot.main_bot import start_bot
+from app.bot.bot_depend import bot, dp
 from fastapi import FastAPI, APIRouter
 import logging
 import uvicorn
 from app.config import broker, scheduler, settings
+from app.api.router import rabbitmq_subscriber_router
 
 
 @asynccontextmanager
@@ -42,6 +44,7 @@ async def get_updates_telegram(request: Request):
 
 
 app.include_router(router)
+app.include_router(rabbitmq_subscriber_router)
 
 
 if __name__ == "__main__":
