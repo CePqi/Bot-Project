@@ -19,8 +19,11 @@ class Settings(BaseSettings):
     APP_HOST: str
     APP_PORT: int
     ADMIN_ID: list
-    BROKER_HOST: str = "localhost"
     TIME_LIST: list[str]
+    BROKER_HOST: str = "localhost"
+    BROKER_PORT: int = 5672
+    BROKER_USER: str
+    BROKER_PASSWORD: str
 
     @property
     def get_db_url(self) -> str:
@@ -32,10 +35,15 @@ class Settings(BaseSettings):
         url = f"{self.NGROK_URL}{self.WEBHOOK_URL}"
         return url
 
+    @property
+    def get_broker_url(self) -> str:
+        return f"amqp://{self.BROKER_USER}:{self.BROKER_PASSWORD}@{self.BROKER_HOST}:{self.BROKER_PORT}/"
+
     model_config = SettingsConfigDict(env_file=f"{BASE_DIR}/.env", extra="ignore")
 
 
 settings = Settings()
+broker = RabbitBroker(url=settings.get_broker_url)
 
-broker = RabbitBroker(host=settings.BROKER_HOST)
+
 scheduler = AsyncIOScheduler()
